@@ -1,0 +1,123 @@
+{% extends 'app_base.html' %}
+{% block title %}AI Insights — FinanceTracker{% endblock %}
+{% block page_title %}AI Spending Insights{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <p style="color:#94a3b8;font-size:14px;margin:0;">Powered by Machine Learning & Pattern Analysis</p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="regenerate">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-arrow-clockwise"></i> Refresh Insights
+    </button>
+  </form>
+</div>
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon balance"><i class="bi bi-robot"></i></div>
+      <div class="stat-label">Total Insights</div>
+      <div class="stat-value">{{ total }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card expense">
+      <div class="stat-icon expense"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div class="stat-label">Overspending Alerts</div>
+      <div class="stat-value" style="color:#ef4444;">{{ overspending_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card income">
+      <div class="stat-icon income"><i class="bi bi-trophy-fill"></i></div>
+      <div class="stat-label">Positive Achievements</div>
+      <div class="stat-value" style="color:#10b981;">{{ positive_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card savings">
+      <div class="stat-icon savings"><i class="bi bi-piggy-bank-fill"></i></div>
+      <div class="stat-label">Saving Tips</div>
+      <div class="stat-value" style="color:#f59e0b;">{{ saving_count }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Insight Cards -->
+{% if insights %}
+<div class="row g-3">
+  {% for insight in insights %}
+  <div class="col-md-6">
+    <div class="insight-card {{ insight.get_color_class }}">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <div style="width:48px;height:48px;border-radius:14px;
+          background:{% if insight.insight_type == 'overspending' %}rgba(239,68,68,0.15)
+          {% elif insight.insight_type == 'positive' %}rgba(16,185,129,0.15)
+          {% elif insight.insight_type == 'saving' %}rgba(245,158,11,0.15)
+          {% elif insight.insight_type == 'income' %}rgba(99,102,241,0.15)
+          {% elif insight.insight_type == 'pattern' %}rgba(59,130,246,0.15)
+          {% else %}rgba(99,102,241,0.15){% endif %};
+          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="bi {{ insight.get_icon }}" style="font-size:22px;
+            color:{% if insight.insight_type == 'overspending' %}#ef4444
+            {% elif insight.insight_type == 'positive' %}#10b981
+            {% elif insight.insight_type == 'saving' %}#f59e0b
+            {% elif insight.insight_type == 'income' %}#6366f1
+            {% elif insight.insight_type == 'pattern' %}#3b82f6
+            {% else %}#6366f1{% endif %};"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div style="font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">{{ insight.title }}</div>
+          <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;
+            color:{% if insight.insight_type == 'overspending' %}#ef4444
+            {% elif insight.insight_type == 'positive' %}#10b981
+            {% elif insight.insight_type == 'saving' %}#f59e0b
+            {% else %}#6366f1{% endif %};">
+            {{ insight.get_insight_type_display }}
+          </span>
+        </div>
+        {% if insight.percentage_change %}
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:18px;font-weight:800;
+            color:{% if insight.percentage_change > 0 and insight.insight_type == 'overspending' %}#ef4444
+            {% elif insight.percentage_change < 0 %}#10b981
+            {% else %}#f59e0b{% endif %};">
+            {% if insight.percentage_change > 0 %}+{% endif %}{{ insight.percentage_change|floatformat:1 }}%
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <p style="font-size:14px;color:#94a3b8;line-height:1.6;margin:0;">{{ insight.message }}</p>
+
+      {% if insight.amount %}
+      <div style="margin-top:12px;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:8px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:#64748b;">Amount</span>
+        <span style="font-size:16px;font-weight:800;color:#f1f5f9;">₹{{ insight.amount|floatformat:0 }}</span>
+      </div>
+      {% endif %}
+
+      <div style="margin-top:12px;font-size:11px;color:#475569;">
+        <i class="bi bi-clock me-1"></i>{{ insight.created_at|date:"d M Y, g:i A" }}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <div style="width:80px;height:80px;background:rgba(99,102,241,0.1);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+    <i class="bi bi-robot" style="font-size:40px;color:#6366f1;"></i>
+  </div>
+  <h2 style="font-size:22px;font-weight:700;color:#64748b;margin-bottom:12px;">No Insights Yet</h2>
+  <p style="color:#475569;font-size:15px;max-width:400px;margin:0 auto 24px;">Add some transactions first, then click Refresh Insights to let our AI analyze your spending patterns.</p>
+  <a href="{% url 'add_expense' %}" class="btn btn-primary">Add First Expense</a>
+</div>
+{% endif %}
+{% endblock %}

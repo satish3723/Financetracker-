@@ -1,0 +1,150 @@
+{% extends 'app_base.html' %}
+{% block title %}Reports — FinanceTracker{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<!-- Period Selector -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Report Period</label>
+        <select name="period" class="form-select" onchange="this.form.submit()">
+          <option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily (Today)</option>
+          <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly (This Week)</option>
+          <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly</option>
+          <option value="annual" {% if period == 'annual' %}selected{% endif %}>Annual</option>
+        </select>
+      </div>
+      {% if period == 'monthly' %}
+      <div class="col-md-2">
+        <label class="form-label">Month</label>
+        <select name="month" class="form-select" onchange="this.form.submit()">
+          {% for num, mname in months %}
+          <option value="{{ num }}" {% if num == selected_month %}selected{% endif %}>{{ mname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if period == 'monthly' or period == 'annual' %}
+      <div class="col-md-2">
+        <label class="form-label">Year</label>
+        <select name="year" class="form-select" onchange="this.form.submit()">
+          {% for y in years %}
+          <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col-md-4">
+        <div class="d-flex gap-2">
+          <a href="{% url 'export_excel' %}?period={{ period }}&month={{ selected_month }}&year={{ selected_year }}"
+             class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel-fill"></i> Export Excel
+          </a>
+          <a href="{% url 'export_pdf' %}?period={{ period }}&month={{ selected_month }}&year={{ selected_year }}"
+             class="btn btn-danger btn-sm" target="_blank">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Export PDF
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Report Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h2 style="font-size:22px;font-weight:800;color:#f1f5f9;">
+    <i class="bi bi-calendar3 me-2" style="color:#6366f1;"></i>{{ period_label }} Report
+  </h2>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card income">
+      <div class="stat-icon income"><i class="bi bi-arrow-down-circle-fill"></i></div>
+      <div class="stat-label">Total Income</div>
+      <div class="stat-value" style="color:#10b981;">₹{{ total_income|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card expense">
+      <div class="stat-icon expense"><i class="bi bi-arrow-up-circle-fill"></i></div>
+      <div class="stat-label">Total Expenses</div>
+      <div class="stat-value" style="color:#ef4444;">₹{{ total_expense|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card {% if savings >= 0 %}savings{% else %}expense{% endif %}">
+      <div class="stat-icon {% if savings >= 0 %}savings{% else %}expense{% endif %}"><i class="bi bi-piggy-bank-fill"></i></div>
+      <div class="stat-label">Net Savings</div>
+      <div class="stat-value" style="color:{% if savings >= 0 %}#f59e0b{% else %}#ef4444{% endif %};">₹{{ savings|floatformat:2 }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Category Breakdown -->
+{% if category_breakdown %}
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Category Breakdown</h2></div>
+  <div class="card-body p-0">
+    <table class="table-dark-custom w-100">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Type</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in category_breakdown %}
+        <tr>
+          <td style="font-weight:600;color:#f1f5f9;">{{ row.category__name|default:"Uncategorized" }}</td>
+          <td><span class="badge-{{ row.type }}">{{ row.type|title }}</span></td>
+          <td class="text-end" style="font-weight:700;color:{% if row.type == 'income' %}#10b981{% else %}#ef4444{% endif %};">
+            ₹{{ row.total|floatformat:2 }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Transaction Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">All Transactions — {{ period_label }}</h2>
+    <span style="color:#64748b;font-size:13px;">{{ transactions.count }} records</span>
+  </div>
+  <div class="card-body p-0">
+    {% if transactions %}
+    <table class="table-dark-custom w-100">
+      <thead>
+        <tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th class="text-end">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr>
+          <td style="color:#64748b;white-space:nowrap;">{{ txn.date|date:"d M Y" }}</td>
+          <td>{{ txn.category.name|default:"—" }}</td>
+          <td>{{ txn.description|default:"—" }}</td>
+          <td><span class="badge-{{ txn.type }}">{{ txn.type|title }}</span></td>
+          <td class="text-end" style="font-weight:700;color:{% if txn.type == 'income' %}#10b981{% else %}#ef4444{% endif %};">
+            {% if txn.type == 'income' %}+{% else %}-{% endif %}₹{{ txn.amount|floatformat:2 }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-file-earmark-x" style="font-size:48px;color:#334155;"></i>
+      <p style="color:#64748b;margin-top:12px;">No transactions in this period.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

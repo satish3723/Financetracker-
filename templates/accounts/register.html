@@ -1,0 +1,51 @@
+{% extends 'accounts/auth_base.html' %}
+{% block title %}Create Account — FinanceTracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-title">Create your account</div>
+<p class="auth-subtitle">Start tracking your finances for free</p>
+
+<form method="post" id="registerForm">
+  {% csrf_token %}
+  <div class="row g-3 mb-3">
+    <div class="col-6">
+      <label class="form-label">First Name</label>
+      {{ form.first_name }}
+      {% if form.first_name.errors %}<div class="invalid-feedback d-block">{{ form.first_name.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="col-6">
+      <label class="form-label">Last Name</label>
+      {{ form.last_name }}
+      {% if form.last_name.errors %}<div class="invalid-feedback d-block">{{ form.last_name.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Username</label>
+    {{ form.username }}
+    {% if form.username.errors %}<div class="invalid-feedback d-block">{{ form.username.errors.0 }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Email Address</label>
+    {{ form.email }}
+    {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors.0 }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Password</label>
+    {{ form.password1 }}
+    {% if form.password1.errors %}<div class="invalid-feedback d-block">{{ form.password1.errors.0 }}</div>{% endif %}
+  </div>
+  <div class="mb-4">
+    <label class="form-label">Confirm Password</label>
+    {{ form.password2 }}
+    {% if form.password2.errors %}<div class="invalid-feedback d-block">{{ form.password2.errors.0 }}</div>{% endif %}
+  </div>
+  <button type="submit" class="btn btn-primary w-100 btn-lg" id="registerBtn">
+    <i class="bi bi-person-plus-fill"></i> Create Account
+  </button>
+</form>
+
+<div class="divider"></div>
+<p style="text-align:center;font-size:14px;color:#64748b;">
+  Already have an account? <a href="{% url 'login' %}" style="color:#6366f1;font-weight:600;">Sign in</a>
+</p>
+{% endblock %}

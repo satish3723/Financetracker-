@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Auth — FinanceTracker{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% if messages %}
+<div style="position:fixed;top:20px;right:20px;z-index:9999;min-width:300px;">
+  {% for msg in messages %}
+  <div class="alert-custom alert-{% if msg.tags == 'error' %}error{% elif msg.tags == 'success' %}success{% else %}info{% endif %}" onclick="this.remove()" style="cursor:pointer;">
+    <i class="bi bi-info-circle-fill"></i>{{ msg }}
+  </div>
+  {% endfor %}
+</div>
+<script>setTimeout(()=>{document.querySelectorAll('.alert-custom').forEach(e=>{e.style.opacity='0';e.style.transition='opacity 0.5s';setTimeout(()=>e.remove(),500)});},4000);</script>
+{% endif %}
+
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div style="width:48px;height:48px;background:linear-gradient(135deg,#6366f1,#4f46e5);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+        <i class="bi bi-bar-chart-fill text-white" style="font-size:22px;"></i>
+      </div>
+      <span style="font-size:20px;font-weight:800;color:#f1f5f9;">finance<span style="color:#6366f1;">tracker</span></span>
+    </div>
+    {% block auth_content %}{% endblock %}
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+{% extends 'app_base.html' %}
+{% block title %}Analytics — FinanceTracker{% endblock %}
+{% block page_title %}Charts & Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Spending by Category (Donut) -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Spending by Category</h2>
+        <div class="d-flex gap-2 align-items-center">
+          <select id="catMonth" class="form-select" style="width:auto;font-size:13px;padding:6px 12px;" onchange="loadCategoryChart()">
+            {% for i in "123456789101112"|make_list %}{% endfor %}
+            <option value="">This Month</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:280px;"><canvas id="donutChart"></canvas></div>
+        <div id="donutLegend" class="mt-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Income vs Expense Bar Chart -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Income vs Expenses</h2>
+        <span style="font-size:12px;color:#64748b;">Last 6 months</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:320px;"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Savings Trend Line Chart -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Savings Trend</h2>
+        <span style="font-size:12px;color:#64748b;">Last 6 months</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:260px;"><canvas id="savingsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Expense Line Chart -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Daily Expenses</h2>
+        <span style="font-size:12px;color:#64748b;">This month</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:260px;"><canvas id="dailyChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.font.family = 'Inter';
+
+const gridColor = 'rgba(255,255,255,0.04)';
+
+// 1. Spending by Category - Donut
+function loadCategoryChart() {
+  fetch("{% url 'api_spending_by_category' %}")
+    .then(r => r.json()).then(data => {
+      const ctx = document.getElementById('donutChart');
+      if (window.donutInstance) window.donutInstance.destroy();
+      if (!data.values.length) {
+        ctx.parentElement.innerHTML = '<div class="text-center py-5" style="color:#64748b;"><i class="bi bi-pie-chart" style="font-size:40px;display:block;margin-bottom:8px;"></i>No data yet</div>';
+        return;
+      }
+      window.donutInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: data.colors, borderWidth: 3, borderColor: '#1e293b', hoverOffset: 10 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '65%',
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ` ₹${ctx.raw.toLocaleString('en-IN')} (${(ctx.raw/data.values.reduce((a,b)=>a+b,0)*100).toFixed(1)}%)` } }
+          }
+        }
+      });
+      const legend = document.getElementById('donutLegend');
+      legend.innerHTML = '';
+      data.labels.forEach((l, i) => {
+        legend.innerHTML += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <div style="width:12px;height:12px;border-radius:50%;background:${data.colors[i]};flex-shrink:0;"></div>
+          <span style="font-size:13px;color:#94a3b8;flex:1;">${l}</span>
+          <span style="font-size:13px;font-weight:700;color:#f1f5f9;">₹${data.values[i].toLocaleString('en-IN')}</span>
+        </div>`;
+      });
+    });
+}
+loadCategoryChart();
+
+// 2. Income vs Expense - Bar
+fetch("{% url 'api_monthly_income_expense' %}")
+  .then(r => r.json()).then(data => {
+    new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: { labels: data.labels, datasets: [
+        { label: 'Income', data: data.incomes, backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 6, borderSkipped: false },
+        { label: 'Expenses', data: data.expenses, backgroundColor: 'rgba(239,68,68,0.75)', borderRadius: 6, borderSkipped: false }
+      ]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { usePointStyle: true, padding: 20 } } },
+        scales: {
+          x: { grid: { color: gridColor } },
+          y: { grid: { color: gridColor }, ticks: { callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+        }
+      }
+    });
+  });
+
+// 3. Savings Trend - Line
+fetch("{% url 'api_savings_trend' %}")
+  .then(r => r.json()).then(data => {
+    new Chart(document.getElementById('savingsChart'), {
+      type: 'line',
+      data: { labels: data.labels, datasets: [{
+        label: 'Savings',
+        data: data.savings,
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99,102,241,0.12)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#6366f1',
+        pointRadius: 5,
+        pointHoverRadius: 8,
+      }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: gridColor } },
+          y: { grid: { color: gridColor }, ticks: { callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+        }
+      }
+    });
+  });
+
+// 4. Daily Expense Trend
+fetch("{% url 'api_expense_trend' %}")
+  .then(r => r.json()).then(data => {
+    new Chart(document.getElementById('dailyChart'), {
+      type: 'line',
+      data: { labels: data.labels, datasets: [{
+        label: 'Daily Expense',
+        data: data.values,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.08)',
+        fill: true, tension: 0.3,
+        pointBackgroundColor: '#ef4444',
+        pointRadius: 3, pointHoverRadius: 6,
+      }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: gridColor }, ticks: { maxTicksLimit: 10 } },
+          y: { grid: { color: gridColor }, ticks: { callback: v => '₹' + v.toLocaleString('en-IN') } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

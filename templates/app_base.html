@@ -1,0 +1,124 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FinanceTracker{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Messages Toast -->
+{% if messages %}
+<div style="position:fixed;top:20px;right:20px;z-index:9999;min-width:320px;max-width:400px;">
+  {% for msg in messages %}
+  <div class="alert-custom alert-{% if msg.tags == 'error' %}error{% elif msg.tags == 'success' %}success{% elif msg.tags == 'warning' %}warning{% else %}info{% endif %}"
+       onclick="this.remove()" style="cursor:pointer;margin-bottom:8px;">
+    <i class="bi bi-{% if msg.tags == 'error' %}x-circle{% elif msg.tags == 'success' %}check-circle{% elif msg.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}-fill"></i>
+    {{ msg }}
+    <i class="bi bi-x ms-auto" style="margin-left:auto;opacity:0.6;"></i>
+  </div>
+  {% endfor %}
+</div>
+<script>setTimeout(()=>{document.querySelectorAll('.alert-custom').forEach(el=>{el.style.transition='opacity 0.5s';el.style.opacity='0';setTimeout(()=>el.remove(),500);});},4000);</script>
+{% endif %}
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="{% url 'dashboard' %}" class="d-flex align-items-center text-decoration-none">
+        <div class="logo-icon"><i class="bi bi-bar-chart-fill text-white"></i></div>
+        <span class="logo-text ms-2">finance<span>tracker</span></span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-fill"></i> Overview
+      </a>
+      <a href="{% url 'transaction_list' %}" class="sidebar-link {% if 'transaction' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-arrow-left-right"></i> Transactions
+      </a>
+      <a href="{% url 'budget_list' %}" class="sidebar-link {% if 'budget' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-pie-chart-fill"></i> Budgets
+      </a>
+
+      <div class="nav-section-label">Analytics</div>
+      <a href="{% url 'analytics_dashboard' %}" class="sidebar-link {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-bar-chart-line-fill"></i> Charts
+      </a>
+      <a href="{% url 'reports' %}" class="sidebar-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-file-earmark-bar-graph-fill"></i> Reports
+      </a>
+      <a href="{% url 'insights' %}" class="sidebar-link {% if 'insight' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-robot"></i> AI Insights
+        <span class="badge bg-primary ms-auto">AI</span>
+      </a>
+
+      <div class="nav-section-label">Actions</div>
+      <a href="{% url 'add_income' %}" class="sidebar-link">
+        <i class="bi bi-plus-circle-fill" style="color:#10b981;"></i> Add Income
+      </a>
+      <a href="{% url 'add_expense' %}" class="sidebar-link">
+        <i class="bi bi-dash-circle-fill" style="color:#ef4444;"></i> Add Expense
+      </a>
+      <a href="{% url 'manage_categories' %}" class="sidebar-link">
+        <i class="bi bi-tags-fill"></i> Categories
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{% url 'profile' %}" class="sidebar-user text-decoration-none">
+        <div class="avatar">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</div>
+        <div class="user-info">
+          <span class="name">{{ request.user.get_full_name|default:request.user.username }}</span>
+          <span class="role">{{ request.user.email }}</span>
+        </div>
+      </a>
+      <a href="{% url 'logout' %}" class="sidebar-link mt-2">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="topbar-btn d-lg-none" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <i class="bi bi-list"></i>
+        </button>
+        <h1 class="topbar-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        <a href="{% url 'add_income' %}" class="btn btn-success btn-sm">
+          <i class="bi bi-plus-lg"></i> Income
+        </a>
+        <a href="{% url 'add_expense' %}" class="btn btn-danger btn-sm">
+          <i class="bi bi-dash-lg"></i> Expense
+        </a>
+        <a href="{% url 'profile' %}" class="topbar-btn">
+          <i class="bi bi-person-circle"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- PAGE BODY -->
+    <main class="page-body">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

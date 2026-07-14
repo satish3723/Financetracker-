@@ -1,0 +1,27 @@
+{% extends 'app_base.html' %}
+{% block title %}Edit Budget{% endblock %}
+{% block page_title %}Edit Budget{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Edit Budget — {{ budget.category.name }}</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3"><label class="form-label">Category</label>{{ form.category }}</div>
+          <div class="mb-3"><label class="form-label">Budget Limit (₹)</label>{{ form.amount_limit }}</div>
+          <div class="row g-3 mb-4">
+            <div class="col-6"><label class="form-label">Month</label>{{ form.month }}</div>
+            <div class="col-6"><label class="form-label">Year</label>{{ form.year }}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Update Budget</button>
+            <a href="{% url 'budget_list' %}" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

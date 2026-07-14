@@ -1,0 +1,80 @@
+{% extends 'app_base.html' %}
+{% block title %}Categories — FinanceTracker{% endblock %}
+{% block page_title %}Manage Categories{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Add Category Form -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title"><i class="bi bi-plus-circle me-2"></i>Add Category</h2></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Type</label>
+            <select name="cat_type" class="form-select">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="mb-3"><label class="form-label">Name</label>{{ form.name }}</div>
+          <div class="mb-3"><label class="form-label">Icon</label>{{ form.icon }}</div>
+          <div class="mb-4"><label class="form-label">Color</label>{{ form.color }}</div>
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Add Category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categories Lists -->
+  <div class="col-lg-8">
+    <div class="row g-4">
+      <!-- Income -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="bi bi-arrow-down-circle me-2" style="color:#10b981;"></i>Income Categories</h2>
+            <span class="badge-income">{{ income_cats.count }}</span>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+              {% for cat in income_cats %}
+              <div style="display:inline-flex;align-items:center;gap:8px;background:{{ cat.color }}15;border:1px solid {{ cat.color }}40;border-radius:20px;padding:6px 14px;">
+                <i class="bi {{ cat.icon }}" style="color:{{ cat.color }};"></i>
+                <span style="font-size:13px;font-weight:600;color:#f1f5f9;">{{ cat.name }}</span>
+                {% if not cat.is_default %}
+                <a href="{% url 'delete_category' cat.pk %}" style="color:#ef4444;opacity:0.7;font-size:11px;" title="Delete"><i class="bi bi-x-circle-fill"></i></a>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Expense -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="bi bi-arrow-up-circle me-2" style="color:#ef4444;"></i>Expense Categories</h2>
+            <span class="badge-expense">{{ expense_cats.count }}</span>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+              {% for cat in expense_cats %}
+              <div style="display:inline-flex;align-items:center;gap:8px;background:{{ cat.color }}15;border:1px solid {{ cat.color }}40;border-radius:20px;padding:6px 14px;">
+                <i class="bi {{ cat.icon }}" style="color:{{ cat.color }};"></i>
+                <span style="font-size:13px;font-weight:600;color:#f1f5f9;">{{ cat.name }}</span>
+                {% if not cat.is_default %}
+                <a href="{% url 'delete_category' cat.pk %}" style="color:#ef4444;opacity:0.7;font-size:11px;" title="Delete"><i class="bi bi-x-circle-fill"></i></a>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
